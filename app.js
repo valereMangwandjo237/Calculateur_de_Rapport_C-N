@@ -50,7 +50,7 @@ function demarrerCalcul() {
         loader.style.display = "none";
         btn.disabled = false;
         resultDisplay.style.display = "block";
-    }, 2000); // 2 secondes de réflexion simulée
+    }, 1500); // 1.5 secondes de réflexion simulée
 }
 
 function calculerRapport() {
