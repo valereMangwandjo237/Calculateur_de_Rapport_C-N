@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Calculateur de Rapport C/N - Compostage</title>
+        <link rel="stylesheet" href="styles.css">
+    </head>
+    <body>
+        <div class="container">
+            <header>
+                <h1>Calculateur de Rapport C/N</h1>
+                <p>Équilibrez vos apports pour un compost riche et sans odeurs !</p>
+            </header>
+
+            <main>
+                <section class="group-card demandes">
+                    <h2 class="group-title">🌱 1. Déchets Demandés</h2>
+                    <div class="dechets-list" id="groupe-demandes">
+                    </div>
+                </section>
+
+                <section class="group-card recommandes">
+                    <h2 class="group-title">🍂 2. Déchets Complémentaires Recommandés</h2>
+                    <div class="dechets-list" id="groupe-recommandes">
+                    </div>
+                </section>
+
+                <section class="result-section">
+                    <button type="button" class="btn-calculer" id="btn-calculer">Calculer le Rapport C/N Global</button>
+                    
+                    <div class="result-display" id="result-display">
+                        <h3 style="margin: 0; color: #5d4037;">Rapport C/N final de votre mélange :</h3>
+                        <div class="result-value" id="cn-value">0</div>
+                        <div class="result-status" id="cn-status">--</div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <script src="data.js"></script>
+        <script src="app.js"></script>
+    </body>
+</html>
