@@ -3,6 +3,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const btnCalculer = document.getElementById("btn-calculer");
     btnCalculer.addEventListener("click", demarrerCalcul);
+
+    // Ligne à ajouter pour le bouton reset :
+    const btnReset = document.getElementById("btn-reset");
+    btnReset.addEventListener("click", reinitialiserApplication);
 });
 
 function afficherDechets() {
@@ -84,25 +88,90 @@ function afficherResultat(R) {
     let interpretation = "";
     let action = "";
     let classe = "";
+    let suggestionsHTML = "";
 
-    if (R < 15) {
-        interpretation = "Trop azoté (Odeurs, ammoniac)";
-        action = "Action : Ajoutez des matières brunes (Sciure de bois, Paille, Feuilles mortes).";
-        classe = "status-danger";
-    } else if (R >= 15 && R < 25) {
-        interpretation = "Légèrement azoté";
-        action = "Action : Ajoutez un peu de matières carbonées pour stabiliser.";
-        classe = "status-warning";
-    } else if (R >= 25 && R <= 35) {
+    // Récupération des totaux actuels pour le calcul de compensation
+    let sommeProduitsActuels = 0;
+    let masseTotaleActuelle = 0;
+
+    dechetsCompost.forEach(dechet => {
+        const masse = parseFloat(document.getElementById(`mass-${dechet.id}`).value) || 0;
+        if (masse > 0) {
+            sommeProduitsActuels += (masse * dechet.cn);
+            masseTotaleActuelle += masse;
+        }
+    });
+
+    // Détermination de l'état et calcul des suggestions si nécessaire
+    if (R < 25.0) {
+        interpretation = R < 15.0 ? "Trop azoté (Odeurs, ammoniac)" : "Légèrement azoté";
+        classe = R < 15.0 ? "status-danger" : "status-warning";
+        action = "Action conseillée : Ajoutez des matières carbonées pour équilibrer.";
+        
+        // Suggestion : utiliser de la sciure de bois (ID 5, CN = 350) ou de la paille (ID 12, CN = 150)
+        const kgSciure = ((30 * masseTotaleActuelle) - sommeProduitsActuels) / (350 - 30);
+        const kgPaille = ((30 * masseTotaleActuelle) - sommeProduitsActuels) / (150 - 30);
+        
+        suggestionsHTML = `
+            <div style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #cbd5e1; text-align: left;">
+                <strong style="color: #5d4037;">💡 Pour atteindre l'équilibre idéal (C/N = 30), vous pouvez ajouter au choix :</strong>
+                <ul style="margin: 10px 0 0 20px; padding: 0;">
+                    <li>🪵 <strong>${kgSciure.toFixed(2)} kg</strong> de Sciure de bois</li>
+                    <li>🌾 <strong>${kgPaille.toFixed(2)} kg</strong> de Paille (riz, céréales)</li>
+                </ul>
+            </div>
+        `;
+    } else if (R >= 25.0 && R <= 35.0) {
         interpretation = "OPTIMAL ✓";
-        action = "Conditions idéales : Ne changez rien !";
+        action = "Conditions idéales : Votre mélange est parfaitement équilibré !";
         classe = "status-optimal";
     } else {
         interpretation = "Trop carboné (Décomposition très lente)";
-        action = "Action : Ajoutez des matières azotées (Fientes de volaille, Urine, Déchets verts).";
         classe = "status-danger";
+        action = "Action conseillée : Ajoutez des matières riches en azote.";
+        
+        // Suggestion : utiliser de la fiente de volaille (ID 9, CN = 15) ou des tontes de gazon (ID 10, CN = 15)
+        // Formule : (SommeProduits - 30 * MasseTotale) / (30 - CN_compensateur)
+        const kgFiente = (sommeProduitsActuels - (30 * masseTotaleActuelle)) / (30 - 15);
+        const kgJeunesHerbes = (sommeProduitsActuels - (30 * masseTotaleActuelle)) / (30 - 15); 
+        
+        suggestionsHTML = `
+            <div style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #cbd5e1; text-align: left;">
+                <strong style="color: #5d4037;">💡 Pour atteindre l'équilibre idéal (C/N = 30), vous pouvez ajouter au choix :</strong>
+                <ul style="margin: 10px 0 0 20px; padding: 0;">
+                    <li>🐓 <strong>${kgFiente.toFixed(2)} kg</strong> de Fiente de volaille</li>
+                    <li>🌿 <strong>${kgJeunesHerbes.toFixed(2)} kg</strong> de Tontes de gazon</li>
+                </ul>
+            </div>
+        `;
     }
 
-    statusElem.innerHTML = `<strong>${interpretation}</strong><br><small>${action}</small>`;
+    // Affichage dans le HTML
+    statusElem.innerHTML = `
+        <strong>${interpretation}</strong><br>
+        <span style="font-size: 0.95rem; color: #546e7a;">${action}</span>
+        ${suggestionsHTML}
+    `;
     display.className = "result-display " + classe;
+}
+
+function reinitialiserApplication() {
+    // 1. Remettre tous les inputs à 0
+    dechetsCompost.forEach(dechet => {
+        const input = document.getElementById(`mass-${dechet.id}`);
+        if (input) {
+            input.value = 0;
+        }
+    });
+
+    // 2. Masquer le bloc de résultat
+    const resultDisplay = document.getElementById("result-display");
+    resultDisplay.style.display = "none";
+
+    // 3. Masquer le loader s'il est visible et réactiver le bouton calculer
+    const loader = document.getElementById("loader");
+    if (loader) {
+        loader.style.display = "none";
+    }
+    document.getElementById("btn-calculer").disabled = false;
 }
