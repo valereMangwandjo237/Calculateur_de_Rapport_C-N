@@ -86,11 +86,12 @@ function afficherResultat(R) {
 
     valElem.innerText = R;
     let interpretation = "";
+    let consequences = "";
     let action = "";
     let classe = "";
     let suggestionsHTML = "";
 
-    // Récupération des totaux actuels pour le calcul de compensation
+    // Recalcul des totaux actuels pour les formules de compensation
     let sommeProduitsActuels = 0;
     let masseTotaleActuelle = 0;
 
@@ -102,56 +103,96 @@ function afficherResultat(R) {
         }
     });
 
-    // Détermination de l'état et calcul des suggestions si nécessaire
-    if (R < 25.0) {
-        interpretation = R < 15.0 ? "Trop azoté (Odeurs, ammoniac)" : "Légèrement azoté";
-        classe = R < 15.0 ? "status-danger" : "status-warning";
-        action = "Action conseillée : Ajoutez des matières carbonées pour équilibrer.";
-        
-        // Suggestion : utiliser de la sciure de bois (ID 5, CN = 350) ou de la paille (ID 12, CN = 150)
+    // Application stricte des 4 cas du tableau + la remarque (35-40)
+    if (R < 15) {
+        // CAS 1 : Trop azoté
+        interpretation = "Trop azoté";
+        consequences = "Dégagement d'ammoniac, odeurs, surchauffe";
+        action = "Ajouter des matières brunes (sciure, paille, feuilles mortes)";
+        classe = "status-danger";
+
+        // Formule pour cible C/N = 30 : Kg = ((30 * M_tot) - S_prod) / (CN_ajoute - 30)
         const kgSciure = ((30 * masseTotaleActuelle) - sommeProduitsActuels) / (350 - 30);
         const kgPaille = ((30 * masseTotaleActuelle) - sommeProduitsActuels) / (150 - 30);
-        
+        const kgFeuilles = ((30 * masseTotaleActuelle) - sommeProduitsActuels) / (80 - 30);
+
         suggestionsHTML = `
             <div style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #cbd5e1; text-align: left;">
-                <strong style="color: #5d4037;">💡 Pour atteindre l'équilibre idéal (C/N = 30), vous pouvez ajouter au choix :</strong>
+                <strong style="color: #c62828;">⚠️ Pour corriger ce mélange et atteindre l'optimum (C/N = 30), ajoutez au choix :</strong>
                 <ul style="margin: 10px 0 0 20px; padding: 0;">
                     <li>🪵 <strong>${kgSciure.toFixed(2)} kg</strong> de Sciure de bois</li>
                     <li>🌾 <strong>${kgPaille.toFixed(2)} kg</strong> de Paille (riz, céréales)</li>
+                    <li>🍂 <strong>${kgFeuilles.toFixed(2)} kg</strong> de Feuilles mortes</li>
                 </ul>
             </div>
         `;
-    } else if (R >= 25.0 && R <= 35.0) {
-        interpretation = "OPTIMAL ✓";
-        action = "Conditions idéales : Votre mélange est parfaitement équilibré !";
-        classe = "status-optimal";
-    } else {
-        interpretation = "Trop carboné (Décomposition très lente)";
-        classe = "status-danger";
-        action = "Action conseillée : Ajoutez des matières riches en azote.";
-        
-        // Suggestion : utiliser de la fiente de volaille (ID 9, CN = 15) ou des tontes de gazon (ID 10, CN = 15)
-        // Formule : (SommeProduits - 30 * MasseTotale) / (30 - CN_compensateur)
-        const kgFiente = (sommeProduitsActuels - (30 * masseTotaleActuelle)) / (30 - 15);
-        const kgJeunesHerbes = (sommeProduitsActuels - (30 * masseTotaleActuelle)) / (30 - 15); 
-        
+
+    } else if (R >= 15 && R < 25) {
+        // CAS 2 : Légèrement azoté
+        interpretation = "Légèrement azoté";
+        consequences = "Décomposition rapide mais pertes en N";
+        action = "Ajouter légèrement des matières carbonées";
+        classe = "status-warning";
+
+        const kgSciure = ((30 * masseTotaleActuelle) - sommeProduitsActuels) / (350 - 30);
+        const kgPaille = ((30 * masseTotaleActuelle) - sommeProduitsActuels) / (150 - 30);
+
         suggestionsHTML = `
             <div style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #cbd5e1; text-align: left;">
-                <strong style="color: #5d4037;">💡 Pour atteindre l'équilibre idéal (C/N = 30), vous pouvez ajouter au choix :</strong>
+                <strong style="color: #e65100;">💡 Pour stabiliser et atteindre l'optimum (C/N = 30), ajoutez légèrement au choix :</strong>
+                <ul style="margin: 10px 0 0 20px; padding: 0;">
+                    <li>🪵 <strong>${kgSciure.toFixed(2)} kg</strong> de Sciure de bois</li>
+                    <li>🌾 <strong>${kgPaille.toFixed(2)} kg</strong> de Paille</li>
+                </ul>
+            </div>
+        `;
+
+    } else if (R >= 25 && R <= 35) {
+        // CAS 3 : OPTIMAL
+        interpretation = "OPTIMAL ✓";
+        consequences = "Activité microbienne maximale, pas d'odeurs";
+        action = "Maintenir cet équilibre — conditions idéales";
+        classe = "status-optimal";
+        suggestionsHTML = ""; // Pas besoin de suggestions
+
+    } else if (R > 35 && R <= 40) {
+        // REMARQUE : Entre 35 et 40 (Acceptable mais pas optimal)
+        interpretation = "Acceptable (Non optimal)";
+        consequences = "Décomposition légèrement ralentie";
+        action = "Le mélange est tolérable, vous pouvez le laisser ainsi ou ajouter un tout petit peu d'azote.";
+        classe = "status-optimal"; // Couleur verte ou neutre car c'est acceptable
+        suggestionsHTML = "";
+
+    } else {
+        // CAS 4 : Trop carboné (R > 40)
+        interpretation = "Trop carboné";
+        consequences = "Décomposition lente, pas de montée en T°";
+        action = "Ajouter des matières azotées (fumier, déchets verts, fientes)";
+        classe = "status-danger";
+
+        // Formule pour cible C/N = 30 : Kg = (S_prod - (30 * M_tot)) / (30 - CN_ajoute)
+        const kgFiente = (sommeProduitsActuels - (30 * masseTotaleActuelle)) / (30 - 15);
+        const kgMouton = (sommeProduitsActuels - (30 * masseTotaleActuelle)) / (30 - 20);
+
+        suggestionsHTML = `
+            <div style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #cbd5e1; text-align: left;">
+                <strong style="color: #c62828;">⚠️ Pour accélérer la décomposition et atteindre l'optimum (C/N = 30), ajoutez au choix :</strong>
                 <ul style="margin: 10px 0 0 20px; padding: 0;">
                     <li>🐓 <strong>${kgFiente.toFixed(2)} kg</strong> de Fiente de volaille</li>
-                    <li>🌿 <strong>${kgJeunesHerbes.toFixed(2)} kg</strong> de Tontes de gazon</li>
+                    <li>🐑 <strong>${kgMouton.toFixed(2)} kg</strong> de Fumier de mouton</li>
                 </ul>
             </div>
         `;
     }
 
-    // Affichage dans le HTML
+    // Affichage structuré du résultat dans l'interface
     statusElem.innerHTML = `
-        <strong>${interpretation}</strong><br>
-        <span style="font-size: 0.95rem; color: #546e7a;">${action}</span>
+        <div style="font-size: 1.3rem; margin-bottom: 5px;"><strong>${interpretation}</strong></div>
+        <div style="font-size: 0.95rem; color: #546e7a; margin-bottom: 5px;"><em>Conséquences : ${consequences}</em></div>
+        <div style="font-size: 1rem; color: #37474f; font-weight: 500;">👉 ${action}</div>
         ${suggestionsHTML}
     `;
+    
     display.className = "result-display " + classe;
 }
 
