@@ -1,5 +1,6 @@
 const dechetsCompost = [
   // Groupe 1 : DÉCHETS DEMANDÉS
+  { id: 10, nom: "Pelures de patate", cn: 25, groupe: "demandes" },
   { id: 1, nom: "Pelures de plantain", cn: 35, groupe: "demandes" },
   { id: 2, nom: "Pelures de pomme de terre", cn: 30, groupe: "demandes" },
   { id: 3, nom: "Pelures de macabo (cocoyam)", cn: 30, groupe: "demandes" },
